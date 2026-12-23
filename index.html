@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>シンプルToDo</title>
+  <style>
+    /* 見た目(CSS) */
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: #648169;
+      color: #333;
+      font-family: "Noto Sans JP", "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      line-height: 1.6;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 24px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.75);
+      box-sizing: border-box;
+      font-size: 1.1rem;
+    }
+
+    .flower-decoration {
+      position: fixed;
+      z-index: 0;
+      width: 180px;
+      height: 230px;
+      opacity: 0.82;
+      pointer-events: none;
+    }
+
+    .flower-decoration.left {
+      left: 2%;
+      bottom: 3%;
+    }
+
+    .flower-decoration.right {
+      right: 2%;
+      top: 4%;
+      transform: rotate(180deg);
+    }
+
+    @media (max-width: 700px) {
+      .flower-decoration {
+        width: 110px;
+        height: 150px;
+        opacity: 0.55;
+      }
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 1.8rem;
+    }
+
+    .add-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"] {
+      flex: 1 1 190px;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid #777;
+      border-radius: 4px;
+      color: #333;
+      font: inherit;
+    }
+
+    input[type="date"] {
+      min-height: 44px;
+      padding: 8px;
+      border: 1px solid #777;
+      border-radius: 4px;
+      background: #fff;
+      color: #333;
+      font: inherit;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid #12523C;
+      border-radius: 4px;
+      background: #12523C;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0d3f2e;
+    }
+
+    input:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #1769aa;
+      outline-offset: 2px;
+    }
+
+    .todo-details {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .todo-deadline {
+      display: block;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .completed .todo-deadline {
+      color: #666;
+    }
+
+    .todo-deadline.overdue {
+      color: #b00020;
+      font-weight: bold;
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid #ccc;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 52px;
+      padding: 6px 0;
+      border-bottom: 1px solid #ccc;
+    }
+
+    .todo-checkbox {
+      flex: 0 0 22px;
+      width: 22px;
+      height: 22px;
+      margin: 0 4px;
+      accent-color: #444;
+      cursor: pointer;
+    }
+
+    .todo-text {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .completed {
+      color: #666;
+      text-decoration: line-through;
+    }
+
+    .delete-button {
+      flex: 0 0 auto;
+    }
+
+    .edit-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .edit-text-input {
+      flex: 1 1 160px;
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid #777;
+      border-radius: 4px;
+      color: #333;
+      font: inherit;
+    }
+
+    .edit-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    #empty-message {
+      margin: 0;
+      padding: 16px 0;
+      color: #555;
+    }
+
+    #summary {
+      margin: 12px 0 0;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <!-- 画面の部品(HTML) -->
+  <svg class="flower-decoration left" viewBox="0 0 180 230" aria-hidden="true">
+    <path d="M38 225 C60 170 75 125 88 48 M63 175 C42 155 28 145 12 141 M73 139 C98 128 113 110 122 89 M84 99 C62 84 50 67 45 51" fill="none" stroke="#dce6d5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M60 173 C39 160 28 160 15 163 C25 177 42 183 60 173 M75 137 C91 119 108 116 122 119 C114 135 97 144 75 137 M84 99 C67 85 57 82 45 84 C51 98 66 105 84 99" fill="#a9bd9e" stroke="#dce6d5" stroke-width="2"/>
+    <g fill="#fffdf0" stroke="#dce6d5" stroke-width="2">
+      <path d="M82 67 C71 58 74 47 84 45 C88 34 101 38 102 48 C112 54 106 66 97 68 C92 73 86 72 82 67Z"/>
+      <path d="M110 103 C100 95 103 84 113 82 C117 71 130 75 131 85 C141 91 135 103 126 104 C121 109 114 108 110 103Z"/>
+      <path d="M35 68 C25 60 28 49 38 47 C42 36 55 40 56 50 C66 56 60 68 51 69 C46 74 39 73 35 68Z"/>
+    </g>
+    <g fill="#e5c977">
+      <circle cx="88" cy="54" r="2"/>
+      <circle cx="116" cy="91" r="2"/>
+      <circle cx="41" cy="56" r="2"/>
+    </g>
+  </svg>
+
+  <svg class="flower-decoration right" viewBox="0 0 180 230" aria-hidden="true">
+    <path d="M38 225 C60 170 75 125 88 48 M63 175 C42 155 28 145 12 141 M73 139 C98 128 113 110 122 89 M84 99 C62 84 50 67 45 51" fill="none" stroke="#dce6d5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M60 173 C39 160 28 160 15 163 C25 177 42 183 60 173 M75 137 C91 119 108 116 122 119 C114 135 97 144 75 137 M84 99 C67 85 57 82 45 84 C51 98 66 105 84 99" fill="#a9bd9e" stroke="#dce6d5" stroke-width="2"/>
+    <g fill="#fffdf0" stroke="#dce6d5" stroke-width="2">
+      <path d="M82 67 C71 58 74 47 84 45 C88 34 101 38 102 48 C112 54 106 66 97 68 C92 73 86 72 82 67Z"/>
+      <path d="M110 103 C100 95 103 84 113 82 C117 71 130 75 131 85 C141 91 135 103 126 104 C121 109 114 108 110 103Z"/>
+      <path d="M35 68 C25 60 28 49 38 47 C42 36 55 40 56 50 C66 56 60 68 51 69 C46 74 39 73 35 68Z"/>
+    </g>
+    <g fill="#e5c977">
+      <circle cx="88" cy="54" r="2"/>
+      <circle cx="116" cy="91" r="2"/>
+      <circle cx="41" cy="56" r="2"/>
+    </g>
+  </svg>
+
+  <main class="app">
+    <h1>やることリスト</h1>
+    <form class="add-form" id="add-form">
+      <input id="todo-input" type="text" placeholder="やることを入力" aria-label="やることを入力">
+      <input id="deadline-input" type="date" aria-label="期限（任意）">
+      <button type="submit">追加</button>
+    </form>
+    <p id="empty-message">まだやることがありません。上の欄に入力して追加しましょう。</p>
+    <ul id="todo-list"></ul>
+    <p id="summary" aria-live="polite"></p>
+  </main>
+
+  <script>
+    // 動き(JavaScript)
+    const storageKey = "simple-todo-items";
+    const form = document.getElementById("add-form");
+    const input = document.getElementById("todo-input");
+    const deadlineInput = document.getElementById("deadline-input");
+    const list = document.getElementById("todo-list");
+    const emptyMessage = document.getElementById("empty-message");
+    const summary = document.getElementById("summary");
+    let todos = [];
+    let editingIndex = -1;
+
+    // 保存データが読めなくても、空のリストでアプリを始める
+    try {
+      const savedTodos = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(savedTodos)) {
+        todos = savedTodos.filter(function (todo) {
+          return todo && typeof todo.text === "string" && typeof todo.done === "boolean";
+        }).map(function (todo) {
+          return {
+            text: todo.text,
+            done: todo.done,
+            deadline: typeof todo.deadline === "string" ? todo.deadline : ""
+          };
+        });
+      }
+    } catch (error) {
+      todos = [];
+    }
+
+    function saveTodos() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(todos));
+      } catch (error) {
+        // 保存できない場合も、画面上では操作を続けられる
+      }
+    }
+
+    function isOverdue(todo) {
+      if (todo.done || !todo.deadline) {
+        return false;
+      }
+
+      const now = new Date();
+      const today = now.getFullYear() + "-" +
+        String(now.getMonth() + 1).padStart(2, "0") + "-" +
+        String(now.getDate()).padStart(2, "0");
+      return todo.deadline < today;
+    }
+
+    function showTodos() {
+      todos.sort(function (first, second) {
+        return Number(isOverdue(second)) - Number(isOverdue(first));
+      });
+
+      list.textContent = "";
+      emptyMessage.hidden = todos.length > 0;
+
+      let unfinishedCount = 0;
+      for (let i = 0; i < todos.length; i++) {
+        const todo = todos[i];
+
+        if (!todo.done) {
+          unfinishedCount++;
+        }
+
+        const item = document.createElement("li");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "todo-checkbox";
+        checkbox.checked = todo.done;
+        checkbox.disabled = editingIndex !== -1;
+        checkbox.setAttribute("aria-label", "完了: " + todo.text);
+        checkbox.addEventListener("change", function () {
+          todos[i].done = checkbox.checked;
+          saveTodos();
+          showTodos();
+        });
+
+        const details = document.createElement("div");
+        details.className = "todo-details";
+
+        if (editingIndex === i) {
+          const editFields = document.createElement("div");
+          editFields.className = "edit-fields";
+
+          const editText = document.createElement("input");
+          editText.type = "text";
+          editText.className = "edit-text-input";
+          editText.value = todo.text;
+          editText.setAttribute("aria-label", "やることを編集");
+
+          const editDeadline = document.createElement("input");
+          editDeadline.type = "date";
+          editDeadline.value = todo.deadline || "";
+          editDeadline.setAttribute("aria-label", "期限を編集");
+
+          editFields.appendChild(editText);
+          editFields.appendChild(editDeadline);
+          details.appendChild(editFields);
+
+          const editActions = document.createElement("div");
+          editActions.className = "edit-actions";
+
+          const saveButton = document.createElement("button");
+          saveButton.type = "button";
+          saveButton.textContent = "保存";
+          saveButton.addEventListener("click", function () {
+            const updatedText = editText.value.trim();
+            if (updatedText === "") {
+              editText.focus();
+              return;
+            }
+
+            todos[i].text = updatedText;
+            todos[i].deadline = editDeadline.value;
+            editingIndex = -1;
+            saveTodos();
+            showTodos();
+          });
+
+          const cancelButton = document.createElement("button");
+          cancelButton.type = "button";
+          cancelButton.textContent = "キャンセル";
+          cancelButton.addEventListener("click", function () {
+            editingIndex = -1;
+            showTodos();
+          });
+
+          editActions.appendChild(saveButton);
+          editActions.appendChild(cancelButton);
+          details.appendChild(editActions);
+        } else {
+          const text = document.createElement("span");
+          text.className = "todo-text";
+          text.textContent = todo.text;
+          details.appendChild(text);
+
+          if (todo.deadline) {
+            const deadline = document.createElement("span");
+            deadline.className = "todo-deadline";
+            deadline.textContent = "期限: " + todo.deadline;
+
+            if (isOverdue(todo)) {
+              deadline.classList.add("overdue");
+            }
+
+            details.appendChild(deadline);
+          }
+
+          if (todo.done) {
+            details.classList.add("completed");
+          }
+        }
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "編集";
+        editButton.setAttribute("aria-label", "編集: " + todo.text);
+        editButton.disabled = editingIndex !== -1;
+        editButton.addEventListener("click", function () {
+          editingIndex = i;
+          showTodos();
+          list.querySelector(".edit-text-input").focus();
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "削除";
+        deleteButton.disabled = editingIndex !== -1;
+        deleteButton.setAttribute("aria-label", "削除: " + todo.text);
+        deleteButton.addEventListener("click", function () {
+          todos.splice(i, 1);
+          saveTodos();
+          showTodos();
+        });
+
+        item.appendChild(checkbox);
+        item.appendChild(details);
+        item.appendChild(editButton);
+        item.appendChild(deleteButton);
+        list.appendChild(item);
+      }
+
+      if (todos.length === 0) {
+        summary.textContent = "";
+      } else {
+        summary.textContent = "残り " + unfinishedCount + " 件(全部で " + todos.length + " 件)";
+      }
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      const todoText = input.value.trim();
+      if (todoText === "") {
+        input.focus();
+        return;
+      }
+
+      todos.push({
+        text: todoText,
+        done: false,
+        deadline: deadlineInput.value
+      });
+
+      saveTodos();
+      showTodos();
+      input.value = "";
+      deadlineInput.value = "";
+      input.focus();
+    });
+
+    showTodos();
+  </script>
+</body>
+</html>
